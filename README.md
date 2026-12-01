@@ -1,6 +1,6 @@
 # subject-historic-current-comparison
 
-Maps each subject in an EarthRanger subject group with its tracks from the chosen time range on top of its tracks from a historic period just before it. Current tracks are drawn on top of historic tracks by default; a checkbox on the form swaps that. By default they're in the subject's EarthRanger colour and the historic tracks are grey; both colours can be changed on the form. By default all subjects share one map; group by subject name to get one map per subject.
+Maps each subject in an EarthRanger subject group with its tracks from the chosen time range on top of its tracks from a historic period just before it. Current tracks are drawn on top of historic tracks by default; a checkbox on the form swaps that. Historic tracks are grey. By default all subjects share one map, with their current tracks in one colour (blue); group by subject name to get one map per subject, with each subject's current tracks in its EarthRanger colour. Both colours can be changed on the form.
 
 ![Historic and current tracks map (Sample EarthRanger data)](resources/thumbnail.png)
 
@@ -14,7 +14,8 @@ Maps each subject in an EarthRanger subject group with its tracks from the chose
 | **Set Groupers** | Shows all subjects on one map by default, or one map per subject when **Group by** has a Subject Name entry. |
 | **Connect to EarthRanger** | The EarthRanger site to read from. |
 | **Set Time Range** | Choose the period of time to analyze. |
-| **Trajectory Segment Filter** | Build a TrajectorySegmentFilter with the project's default thresholds. |
+| **Trajectory Segment Filter** | The length, duration and speed limits a track segment must be within to be kept. |
+| **Get Trajectory Segment Filter** | Passes those limits to both trajectory steps. |
 | **Subject Group** | The subject group to map. |
 | **BaseMap URLs** | Tile layers drawn under the tracks. |
 | **Current Subject Group Observations** | Get observations for a subject group from EarthRanger. |
@@ -28,17 +29,17 @@ Maps each subject in an EarthRanger subject group with its tracks from the chose
 | **Map Columns** | Maps and transforms the columns of a DataFrame based on the provided parameters. The order of the operations is as follows: drop columns, retain/reorder columns, and rename columns. |
 | **Previous Relocations to Trajectories** | Joins the previous fixes into track segments, using the same Trajectory Segment Filter settings as the current tracks. |
 | **Persist Current Trajectories** | Persist dataframe to a file or cloud storage object. |
-| **Current Duration Status** | Create a new column in the DataFrame with a default value if it doesn't already exist. |
+| **Current Duration Status** | Labels every current row *Current Tracks* (`duration_status`), the label the legend shows. |
 | **Map Columns** | Maps and transforms the columns of a DataFrame based on the provided parameters. The order of the operations is as follows: drop columns, retain/reorder columns, and rename columns. |
 | **Persist Previous Trajectories** | Persist dataframe to a file or cloud storage object. |
-| **Previous Duration Status** | Create a new column in the DataFrame with a default value if it doesn't already exist. |
+| **Previous Duration Status** | Labels every historic row *Historic Tracks*. |
 | **Previous Layer Order**, **Current Layer Order** | Marks historic rows 1 and current rows 2 in a `layer_order` column, which Track Layering sorts on. |
-| **Concatenate Current and Previous Dataframes** | Merge multiple dataframes into a single dataframe. |
+| **Concatenate Current and Previous Dataframes** | Stacks the historic and current tracks into one table. A period with no tracks is left out. |
 | **Add Temporal Index** | Indexes the tracks by segment start time. |
 | **Split Groups** | One table of tracks per map: all subjects together, or one per subject. |
-| **Track Colors** | Colours the tracks: historic tracks in the Historic Tracks Color; current tracks in each subject's EarthRanger colour, or in the Current Tracks Color if that's turned off. |
+| **Track Colors** | Colours the tracks: historic tracks in the Historic Tracks Color; current tracks in each subject's EarthRanger colour when there's one map per subject, otherwise in the Current Tracks Color. |
 | **Track Layering** | Orders the rows so the chosen tracks are drawn on top where they overlap: current tracks by default, historic tracks when **Current tracks on top** is unticked. |
-| **Subset Columns** | Return a DataFrame restricted to a subset of columns. |
+| **Subset Columns** | Keeps only the columns the map needs. |
 | **Create Path Layer** | Creates a polyline layer definition based on the provided configuration. |
 | **Compute View State From Gdf** | Zooms each map to its subject's tracks. |
 | **Groupbykey** | Pairs each subject's path layer with its view state. |
@@ -98,12 +99,12 @@ Applies to both the current and the historic tracks.
 
 | Field | Description | Default |
 |---|---|---|
-| Min Length Meters | Minimum segment length in meters. Advanced. | `0.001` |
-| Max Length Meters | Maximum segment length in meters. Advanced. | `5000` |
-| Min Time Secs | Minimum segment duration in seconds. Advanced. | `1` |
-| Max Time Secs | Maximum segment duration in seconds. Advanced. | `21600` |
-| Min Speed Kmhr | Minimum segment speed in km/h. Advanced. | `0.01` |
-| Max Speed Kmhr | Maximum segment speed in km/h. Advanced. | `9.0` |
+| Minimum Segment Length (Meters) | Shorter segments are dropped. Advanced. | `0.001` |
+| Maximum Segment Length (Meters) | Longer segments are dropped. Advanced. | `5000` |
+| Minimum Segment Duration (Seconds) | Shorter segments are dropped. Advanced. | `1` |
+| Maximum Segment Duration (Seconds) | Longer segments (gaps between fixes) are dropped. Advanced. | `21600` (6 hours) |
+| Minimum Segment Speed (Kilometers per Hour) | Slower segments are dropped. Advanced. | `0.01` |
+| Maximum Segment Speed (Kilometers per Hour) | Faster segments are dropped. Advanced. | `9.0` |
 
 ### Subject Group
 
@@ -127,9 +128,9 @@ Applies to both the current and the historic tracks.
 
 | Field | Description | Default |
 |---|---|---|
+| Use subject colors for current tracks | Colour each subject's current tracks with its EarthRanger colour. Applies only when **Group by** has a Subject Name entry (one map per subject). On one map for the whole group the legend has a single *Current Tracks* entry, so every subject's current tracks use the Current Tracks Color instead. | ticked |
 | Historic Tracks Color *(required)* | Colour of the tracks from the historic period. | `#a9a9a9` (grey) |
-| Use subject colors for current tracks | Colour each subject's current tracks with its EarthRanger colour. Untick to use the Current Tracks Color for every subject. | ticked |
-| Current Tracks Color | Colour of the current tracks when **Use subject colors for current tracks** is unticked. | `#6495ed` (blue) |
+| Current Tracks Color | Colour of the current tracks on one map for the whole group, or when **Use subject colors for current tracks** is unticked. Also used for a subject with no colour set in EarthRanger. | `#6495ed` (blue) |
 
 ### Track Layering
 
@@ -155,19 +156,31 @@ The run form is set in `spec.yaml`:
 - `rjsf-overrides` also titles and describes the **Comparison Period** step and defaults its length to the
   *Same as current period* preset: `previous_time_range.properties.offset.default` picks the Preset option,
   and `$defs: PresetPreviousPeriod.properties.preset.default` sets the preset inside it.
-- `rjsf-overrides` turns the **Track Colors** fields into two colour pickers (`format: color`) and a
-  checkbox, with their titles and defaults. The keys are `status_color_columns.properties.<field>`.
-  `previous_color_hex` has no default in the task, so `test-cases.yaml` sets it.
+- **Track Colors** is a task group of two steps. `use_subject_colors` (`enable_when_grouped_by`, ext-custom)
+  holds the **Use subject colors for current tracks** checkbox (`enabled`) and passes it on only when the
+  groupers include `subject_name`; with no grouper it returns `false`. Its result feeds
+  `status_color_columns` (`add_status_color_columns`) as `use_hex_column_for_current`, so with one map for
+  the whole group every current track gets the Current Tracks Color and matches the legend's single
+  *Current Tracks* entry. `rjsf-overrides` titles the checkbox and turns the other two fields into colour
+  pickers (`format: color`); inside the group the keys are
+  `Track Colors.properties.<step id>.properties.<field>`. `previous_color_hex` has no default in the task,
+  so `test-cases.yaml` sets it.
 - **Track Layering** (`sort_values_by_status`) puts `ascending` on the form as the **Current tracks on top**
   checkbox (`sort_values_by_status.properties.ascending`). Rows draw in order, so the rows sorted last end up
   on top. The step sorts on `layer_order`, set to `1` for historic rows and `2` for current rows by the
   **Previous/Current Layer Order** steps, so ascending puts the current rows last, on top. That matches
   `sort_values`' own default (`true`), so a run that leaves the setting out still draws current tracks on
   top. The order no longer depends on the *Current Tracks* / *Historic Tracks* labels.
-- **Trajectory Segment Filter**, **BaseMap URLs** and **Comparison Period** have no fixed values in the spec,
-  so they're on the form for each run.
-- Both periods are joined into tracks with the **Trajectory Segment Filter** settings
-  (`${{ workflow.segment_filter.return }}`), so they're filtered the same way.
+- **Trajectory Segment Filter** (`segment_filter`) is the platform's `set_traj_filters` with the bounding box,
+  point filter and per-type overrides fixed in `partial`, so only the segment limits are on the form.
+  The platform's own defaults (100 km, 48 h, 500 km/h) are far looser than this workflow's, so
+  `rjsf-overrides` sets the form defaults to 5 km, 6 h and 9 km/h, and every case in `test-cases.yaml` sets
+  them too (a run that leaves the field out gets the platform's defaults).
+- Both periods are joined into tracks with those limits (`${{ workflow.segment_filter_value.return }}`, from
+  `get_segment_filter`), so they're filtered the same way. `set_traj_filters` and `get_segment_filter` are
+  referenced by full module path because ext-custom has tasks with the same names.
+- **BaseMap URLs** and **Comparison Period** have no fixed values in the spec, so they're on the form for each
+  run.
 
 ```bash
 # recompile spec.yaml (first time: --install; after that: --update, which bumps VERSION.yaml)
@@ -186,13 +199,14 @@ tracks are the same in these runs.
 | `designer-run` | the values used with ▶ Run in the designer: Lions, form defaults, one map for all subjects |
 | `base` | every field at its form default, so one map for all subjects |
 | `single-current-color` | one picked colour for all current tracks, a non-default historic colour, *3 months back*, grouped by subject name |
+| `subject-colors-per-subject` | grouped by subject name with subject colours on: each map's current tracks in that subject's colour |
 
 ```bash
 # run every case, as CI does
-pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh subject_historic_current_comparison --all --skip-setup
+pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh subject-tracking-current-historic-map --all --skip-setup
 ```
 
-Results land in `/tmp/workflow-test-results/subject_historic_current_comparison/<case>/`.
+Results land in `/tmp/workflow-test-results/subject-tracking-current-historic-map/<case>/`.
 
 The thumbnail (`resources/thumbnail.png`) comes from a live run against the local Sample EarthRanger
 (made-up data): Lions, 15–28 June 2025, the same length before as the historic period, grouped by subject
