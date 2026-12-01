@@ -7,6 +7,14 @@ designer-run:
       name: Historic and Current Tracks
     groupers:
       groupers: []
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
         name: Sample EarthRanger
@@ -18,9 +26,10 @@ designer-run:
     previous_time_range:
       offset:
         preset: Same as current period
+    use_subject_colors:
+      enabled: true
     status_color_columns:
       previous_color_hex: '#a9a9a9'
-      use_hex_column_for_current: true
       default_current_hex: '#6495ed'
     sort_values_by_status:
       ascending: true
@@ -44,6 +53,14 @@ base:
       description: Mock IO, form defaults
     groupers:
       groupers: []
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
         name: Sample EarthRanger
@@ -60,9 +77,10 @@ base:
     previous_time_range:
       offset:
         preset: Same as current period
+    use_subject_colors:
+      enabled: true
     status_color_columns:
       previous_color_hex: '#a9a9a9'
-      use_hex_column_for_current: true
       default_current_hex: '#6495ed'
     sort_values_by_status:
       ascending: true
@@ -82,6 +100,14 @@ single-current-color:
     groupers:
       groupers:
       - index_name: subject_name
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
         name: Sample EarthRanger
@@ -98,9 +124,57 @@ single-current-color:
     previous_time_range:
       offset:
         preset: 3 months back
+    use_subject_colors:
+      enabled: false
     status_color_columns:
       previous_color_hex: '#8c6d31'
-      use_hex_column_for_current: false
       default_current_hex: '#d62728'
     sort_values_by_status:
       ascending: false
+
+subject-colors-per-subject:
+  name: Subject colours, one map per subject
+  description: >-
+    Grouped by subject name with "Use subject colors for current tracks" ticked, so each
+    subject's map draws its current tracks in that subject's EarthRanger colour (the one case
+    where subject colours apply; with no grouper the same checkbox falls back to the Current
+    Tracks Color, as in the base case).
+  mock_io: true
+  params:
+    workflow_details:
+      name: Historic and Current Tracks - subject colours
+      description: Mock IO, grouped by subject, subject colours
+    groupers:
+      groupers:
+      - index_name: subject_name
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
+    er_connection:
+      data_source:
+        name: Sample EarthRanger
+    time_range:
+      since: '2024-03-01T00:00:00'
+      until: '2024-03-31T23:59:59'
+      timezone:
+        label: Africa/Nairobi (UTC+03:00)
+        tzCode: Africa/Nairobi
+        name: (UTC+03:00) Nairobi
+        utc: '+03:00'
+    subject_group_name:
+      var: Elephants
+    previous_time_range:
+      offset:
+        preset: Same as current period
+    use_subject_colors:
+      enabled: true
+    status_color_columns:
+      previous_color_hex: '#a9a9a9'
+      default_current_hex: '#6495ed'
+    sort_values_by_status:
+      ascending: true

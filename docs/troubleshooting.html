@@ -51,8 +51,13 @@
     </div>
 
     <div class="error-block">
-      <p class="symptom">A subject's current tracks are missing, or the run fails while colouring tracks</p>
-      <p>With <strong>Use subject colors for current tracks</strong> ticked, each subject needs a colour set in EarthRanger. Set one there, or untick the box to use the <strong>Current Tracks Color</strong> for every subject.</p>
+      <p class="symptom">Every subject's current tracks are the same colour, though "Use subject colors" is ticked</p>
+      <p>Subject colours apply only with one map per subject. On one map for the whole group the legend has a single <em>Current Tracks</em> entry, so every subject's current tracks use the <strong>Current Tracks Color</strong>. To see each subject in its own colour, add a <strong>Category &rarr; Subject Name</strong> entry under <strong>Group by</strong>.</p>
+    </div>
+
+    <div class="error-block">
+      <p class="symptom">One subject's current tracks are blue on its own map</p>
+      <p>That subject has no colour set in EarthRanger, so its current tracks use the <strong>Current Tracks Color</strong>. Set a colour for it in EarthRanger, or pick a different Current Tracks Color.</p>
     </div>
 
     <h2>Developing</h2>
@@ -64,7 +69,7 @@
 
     <div class="error-block">
       <p class="symptom">The track colours are plain text fields</p>
-      <p>The overrides must name the step id: <code>status_color_columns.properties.&lt;field&gt;</code>. If the step is moved into a task group, prefix the keys with <code>&lt;group title&gt;.properties.</code>. Check the keys against <code>spec.yaml</code>, then recompile.</p>
+      <p>The steps are in the <strong>Track Colors</strong> task group, so the override keys start with the group title: <code>Track Colors.properties.status_color_columns.properties.&lt;field&gt;</code> (and <code>Track Colors.properties.use_subject_colors.properties.enabled</code> for the checkbox). Check the keys against <code>spec.yaml</code>, then recompile.</p>
     </div>
 
     <div class="error-block">
