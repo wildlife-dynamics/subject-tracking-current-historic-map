@@ -2,7 +2,9 @@
 import os
 from typing import Any
 
+from ecoscope.platform.tasks.config import get_segment_filter as get_segment_filter
 from ecoscope.platform.tasks.config import set_string_var as set_string_var
+from ecoscope.platform.tasks.config import set_traj_filters as set_traj_filters
 from ecoscope.platform.tasks.config import set_workflow_details as set_workflow_details
 from ecoscope.platform.tasks.filter import set_time_range as set_time_range
 from ecoscope.platform.tasks.groupby import groupbykey as groupbykey
@@ -36,28 +38,26 @@ from ecoscope.platform.tasks.skip import never as never
 from ecoscope.platform.tasks.transformation import (
     add_temporal_index as add_temporal_index,
 )
+from ecoscope.platform.tasks.transformation import assign_value as assign_value
+from ecoscope.platform.tasks.transformation import (
+    concat_dataframes as concat_dataframes,
+)
 from ecoscope.platform.tasks.transformation import map_columns as map_columns
 from ecoscope.platform.tasks.transformation import sort_values as sort_values
-from ecoscope_workflows_ext_ste.tasks.filter import (
-    flexible_previous_period as flexible_previous_period,
+from ecoscope_workflows_ext_custom.tasks.config import (
+    get_previous_period as get_previous_period,
 )
-from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
-    compute_view_state_from_gdf as compute_view_state_from_gdf,
+from ecoscope_workflows_ext_custom.tasks.results import (
+    view_state_from_gdf_pydeck as view_state_from_gdf_pydeck,
 )
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    add_new_column as add_new_column,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
+from ecoscope_workflows_ext_custom.tasks.transformation import (
     add_status_color_columns as add_status_color_columns,
 )
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    concatenate_dataframes as concatenate_dataframes,
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    enable_when_grouped_by as enable_when_grouped_by,
 )
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    subset_columns as subset_columns,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    trajectory_segment_filter as trajectory_segment_filter,
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    select_columns as select_columns,
 )
 from wt_contracts import validate as _validate
 from wt_task import task
@@ -155,7 +155,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     segment_filter = (
-        task(trajectory_segment_filter)
+        task(set_traj_filters)
         .validate()
         .set_task_instance_id("segment_filter")
         .handle_errors()
@@ -167,7 +167,38 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(**(params.get("segment_filter") or {}))
+        .partial(
+            bounding_box={
+                "min_x": -180.0,
+                "max_x": 180.0,
+                "min_y": -90.0,
+                "max_y": 90.0,
+            },
+            filter_point_coords=[
+                {"x": 180, "y": 90},
+                {"x": 0, "y": 0},
+                {"x": 1, "y": 1},
+            ],
+            trajectory_segment_filter_overrides=None,
+            **(params.get("segment_filter") or {}),
+        )
+        .call()
+    )
+
+    segment_filter_value = (
+        task(get_segment_filter)
+        .validate()
+        .set_task_instance_id("segment_filter_value")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(filters=segment_filter, **(params.get("segment_filter_value") or {}))
         .call()
     )
 
@@ -216,7 +247,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     previous_time_range = (
-        task(flexible_previous_period)
+        task(get_previous_period)
         .validate()
         .set_task_instance_id("previous_time_range")
         .handle_errors()
@@ -317,7 +348,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             relocations=current_relocations,
-            trajectory_segment_filter=segment_filter,
+            trajectory_segment_filter=segment_filter_value,
+            trajectory_segment_filter_overrides=None,
             **(params.get("current_relocs_to_trajs") or {}),
         )
         .call()
@@ -381,6 +413,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=[],
+            sanitize=False,
             df=previous_relocations,
             filetype="geoparquet",
             filename="historic_relocations",
@@ -404,6 +438,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=[],
+            sanitize=False,
             df=current_relocations,
             filename="current_relocations",
             filetype="geoparquet",
@@ -458,7 +494,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             relocations=previous_relocations,
-            trajectory_segment_filter=segment_filter,
+            trajectory_segment_filter=segment_filter_value,
+            trajectory_segment_filter_overrides=None,
             **(params.get("previous_relocs_to_trajs") or {}),
         )
         .call()
@@ -479,6 +516,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=[],
+            sanitize=False,
             df=current_relocs_to_trajs,
             filename="current_trajectories",
             filetype="geoparquet",
@@ -488,7 +527,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     current_duration_status = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("current_duration_status")
         .handle_errors()
@@ -503,7 +542,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=map_current_trajs,
             column_name="duration_status",
-            default_value="Current Tracks",
+            value="Current Tracks",
+            noop_if_column_exists=False,
             **(params.get("current_duration_status") or {}),
         )
         .call()
@@ -555,6 +595,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=[],
+            sanitize=False,
             df=previous_relocs_to_trajs,
             filename="historic_trajectories",
             filetype="geoparquet",
@@ -564,7 +606,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     previous_duration_status = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("previous_duration_status")
         .handle_errors()
@@ -579,14 +621,15 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=map_previous_trajs,
             column_name="duration_status",
-            default_value="Historic Tracks",
+            value="Historic Tracks",
+            noop_if_column_exists=False,
             **(params.get("previous_duration_status") or {}),
         )
         .call()
     )
 
     previous_layer_order = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("previous_layer_order")
         .handle_errors()
@@ -601,14 +644,15 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=previous_duration_status,
             column_name="layer_order",
-            default_value="1",
+            value="1",
+            noop_if_column_exists=False,
             **(params.get("previous_layer_order") or {}),
         )
         .call()
     )
 
     current_layer_order = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("current_layer_order")
         .handle_errors()
@@ -623,14 +667,15 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=current_duration_status,
             column_name="layer_order",
-            default_value="2",
+            value="2",
+            noop_if_column_exists=False,
             **(params.get("current_layer_order") or {}),
         )
         .call()
     )
 
     dataframes = (
-        task(concatenate_dataframes)
+        task(concat_dataframes)
         .validate()
         .set_task_instance_id("dataframes")
         .handle_errors()
@@ -642,16 +687,9 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
-            list_df=[previous_layer_order, current_layer_order],
-            axis=0,
-            join="outer",
-            ignore_index=True,
-            keys=None,
-            levels=None,
-            names=None,
-            verify_integrity=False,
-            sort=False,
-            copy=None,
+            dfs=[previous_layer_order, current_layer_order],
+            reset_index=True,
+            ensure_columns=[],
             **(params.get("dataframes") or {}),
         )
         .call()
@@ -698,6 +736,27 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    use_subject_colors = (
+        task(enable_when_grouped_by)
+        .validate()
+        .set_task_instance_id("use_subject_colors")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            groupers=groupers,
+            index_name="subject_name",
+            **(params.get("use_subject_colors") or {}),
+        )
+        .call()
+    )
+
     status_color_columns = (
         task(add_status_color_columns)
         .validate()
@@ -715,6 +774,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             hex_column="hex_color",
             current_status="Current Tracks",
             status_column="duration_status",
+            use_hex_column_for_current=use_subject_colors,
             **(params.get("status_color_columns") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=groups)
@@ -742,7 +802,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     columns = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("columns")
         .handle_errors()
@@ -761,8 +821,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "geometry",
                 "subject_name",
             ],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("columns") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=sort_values_by_status)
@@ -819,7 +878,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     view_state_from_gdf = (
-        task(compute_view_state_from_gdf)
+        task(view_state_from_gdf_pydeck)
         .validate()
         .set_task_instance_id("view_state_from_gdf")
         .handle_errors()

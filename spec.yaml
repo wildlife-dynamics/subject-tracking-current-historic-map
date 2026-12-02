@@ -4,9 +4,9 @@ metadata:
   name: Subject Historic and Current Tracks Map
   description: >-
     Maps each subject in an EarthRanger subject group with its tracks from the chosen time
-    range drawn on top of its tracks from a historic period just before it. Current tracks
-    are drawn in the subject's EarthRanger colour (or one picked colour) and historic tracks
-    in grey, on one interactive map for the whole group or one map per subject.
+    range drawn on top of its tracks from a historic period just before it. Historic tracks
+    are drawn in grey; current tracks in one picked colour on a map of the whole group, or in
+    each subject's EarthRanger colour on one map per subject.
   maintainers:
     - name: Tevin Temu
       email: tevin@wildlifedynamics.com
@@ -41,15 +41,11 @@ metadata:
   thumbnail: resources/thumbnail.png
 requirements:
 - name: ecoscope-platform
-  version: ==2.25.3
+  version: ==2.42.1
   channel: https://repo.prefix.dev/ecoscope-workflows/
 
 - name: ecoscope-workflows-ext-custom
-  version: "0.1.4.*"
-  channel: https://repo.prefix.dev/ecoscope-workflows-custom/
-
-- name: ecoscope-workflows-ext-ste
-  version: "0.0.24.*"
+  version: "0.2.4.*"
   channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
 - name: pydeck
@@ -75,6 +71,17 @@ rjsf-overrides:
       required:
       - index_name
 
+    # Trajectory Segment Filter: the card title already names it; defaults kept from the
+    # ext-ste task this replaced (the platform's own allow 100 km, 48 h and 500 km/h segments).
+    segment_filter.properties.trajectory_segment_filter.title: ""
+    segment_filter.properties.trajectory_segment_filter.default:
+      min_length_meters: 0.001
+      max_length_meters: 5000
+      min_time_secs: 1
+      max_time_secs: 21600
+      min_speed_kmhr: 0.01
+      max_speed_kmhr: 9.0
+
     # Subject Group: a drop-down of the chosen EarthRanger site's subject group names
     Subject Group.properties.subject_group_name.properties.var:
       title: Subject Group Name
@@ -93,24 +100,31 @@ rjsf-overrides:
     previous_time_range.properties.offset.default:
       preset: Same as current period
 
-    # Track Colors: colour pickers for historic and current tracks
-    status_color_columns.properties.previous_color_hex:
+    # Track Colors: the subject-colours checkbox (use_subject_colors) and the colour pickers
+    # (status_color_columns) share one card.
+    Track Colors.properties.use_subject_colors.properties.enabled:
+      title: Use subject colors for current tracks
+      type: boolean
+      default: true
+      description: >-
+        Colour each subject's current tracks with its EarthRanger colour. Applies only when the
+        data is grouped by Subject Name (one map per subject). On one map for the whole group the
+        legend has a single Current Tracks entry, so every subject's current tracks use the
+        Current Tracks Color instead.
+    Track Colors.properties.status_color_columns.properties.previous_color_hex:
       title: Historic Tracks Color
       type: string
       format: color
       default: '#a9a9a9'
       description: Colour of the tracks from the historic period.
-    status_color_columns.properties.use_hex_column_for_current:
-      title: Use subject colors for current tracks
-      type: boolean
-      default: true
-      description: Colour each subject's current tracks with its EarthRanger colour. Untick to use the Current Tracks Color below for every subject.
-    status_color_columns.properties.default_current_hex:
+    Track Colors.properties.status_color_columns.properties.default_current_hex:
       title: Current Tracks Color
       type: string
       format: color
       default: '#6495ed'
-      description: Colour of the current tracks when "Use subject colors for current tracks" is unticked.
+      description: >-
+        Colour of the current tracks on one map for the whole group, or when "Use subject colors
+        for current tracks" is unticked. Also used for a subject with no colour set in EarthRanger.
 
     # Track Layering: which tracks draw on top where they overlap
     sort_values_by_status.properties.ascending:
@@ -125,9 +139,9 @@ rjsf-overrides:
   uiSchema:
     # Keep the historic/current colour pickers swatch-sized instead of stretching across the form.
     # The form applies ui:style to the field's wrapper.
-    status_color_columns.previous_color_hex.ui:style:
+    Track Colors.status_color_columns.previous_color_hex.ui:style:
       maxWidth: 120px
-    status_color_columns.default_current_hex.ui:style:
+    Track Colors.status_color_columns.default_current_hex.ui:style:
       maxWidth: 120px
 
 task-instance-defaults:
@@ -163,9 +177,31 @@ workflow:
   id: groupers
   task: set_groupers
 
+# Only the segment filter is on the form; the bounding box, point filter and per-type
+# overrides are fixed here (process_relocations below drops the same three points).
 - name: Trajectory Segment Filter
   id: segment_filter
-  task: trajectory_segment_filter
+  task: ecoscope.platform.tasks.config.set_traj_filters
+  partial:
+    bounding_box:
+      min_x: -180.0
+      max_x: 180.0
+      min_y: -90.0
+      max_y: 90.0
+    filter_point_coords:
+    - x: 180
+      y: 90
+    - x: 0
+      y: 0
+    - x: 1
+      y: 1
+    trajectory_segment_filter_overrides: null
+
+- name: Get Trajectory Segment Filter
+  id: segment_filter_value
+  task: ecoscope.platform.tasks.config.get_segment_filter
+  partial:
+    filters: ${{ workflow.segment_filter.return }}
 
 - name: Map Base Layers
   id: base_maps_pydeck
@@ -186,7 +222,7 @@ workflow:
 
 - name: Comparison Period
   id: previous_time_range
-  task: flexible_previous_period
+  task: get_previous_period
   partial:
     timerange: ${{ workflow.time_range.return }}
 
@@ -238,7 +274,8 @@ workflow:
   task: relocations_to_trajectory
   partial:
     relocations: ${{ workflow.current_relocations.return }}
-    trajectory_segment_filter: ${{ workflow.segment_filter.return }}
+    trajectory_segment_filter: ${{ workflow.segment_filter_value.return }}
+    trajectory_segment_filter_overrides: null
 
 - name: Process Previous Relocations
   id: previous_relocations
@@ -275,6 +312,8 @@ workflow:
   task: persist_df
   partial:
     root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    columns: []
+    sanitize: false
     df: ${{ workflow.previous_relocations.return }}
     filetype: geoparquet
     filename: historic_relocations
@@ -284,6 +323,8 @@ workflow:
   task: persist_df
   partial:
     root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    columns: []
+    sanitize: false
     df: ${{ workflow.current_relocations.return }}
     filename: current_relocations
     filetype: geoparquet
@@ -309,24 +350,28 @@ workflow:
   task: relocations_to_trajectory
   partial:
     relocations: ${{ workflow.previous_relocations.return }}
-    trajectory_segment_filter: ${{ workflow.segment_filter.return }}
+    trajectory_segment_filter: ${{ workflow.segment_filter_value.return }}
+    trajectory_segment_filter_overrides: null
 
 - name: Persist Current Trajectories
   id: persist_current_trajectories
   task: persist_df
   partial:
     root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    columns: []
+    sanitize: false
     df: ${{ workflow.current_relocs_to_trajs.return }}
     filename: current_trajectories
     filetype: geoparquet
 
 - name: Current Duration Status
   id: current_duration_status
-  task: add_new_column
+  task: assign_value
   partial:
     df: ${{ workflow.map_current_trajs.return }}
     column_name: duration_status
-    default_value: Current Tracks
+    value: Current Tracks
+    noop_if_column_exists: false
 
 - name: Map Columns
   id: map_previous_trajs
@@ -349,54 +394,52 @@ workflow:
   task: persist_df
   partial:
     root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    columns: []
+    sanitize: false
     df: ${{ workflow.previous_relocs_to_trajs.return }}
     filename: historic_trajectories
     filetype: geoparquet
 
 - name: Previous Duration Status
   id: previous_duration_status
-  task: add_new_column
+  task: assign_value
   partial:
     df: ${{ workflow.map_previous_trajs.return }}
     column_name: duration_status
-    default_value: Historic Tracks
+    value: Historic Tracks
+    noop_if_column_exists: false
 
 # layer_order drives the Track Layering sort: historic rows get 1, current rows 2.
 - name: Previous Layer Order
   id: previous_layer_order
-  task: add_new_column
+  task: assign_value
   partial:
     df: ${{ workflow.previous_duration_status.return }}
     column_name: layer_order
-    default_value: '1'
+    value: '1'
+    noop_if_column_exists: false
 
 - name: Current Layer Order
   id: current_layer_order
-  task: add_new_column
+  task: assign_value
   partial:
     df: ${{ workflow.current_duration_status.return }}
     column_name: layer_order
-    default_value: '2'
+    value: '2'
+    noop_if_column_exists: false
 
 - name: Concatenate Current and Previous Dataframes
   id: dataframes
-  task: concatenate_dataframes
+  task: concat_dataframes
   skipif:
     conditions:
       - never
   partial:
-    list_df:
+    dfs:
     - ${{ workflow.previous_layer_order.return }}
     - ${{ workflow.current_layer_order.return }}
-    axis: 0
-    join: outer
-    ignore_index: true
-    keys: null
-    levels: null
-    names: null
-    verify_integrity: false
-    sort: false
-    copy: null
+    reset_index: true
+    ensure_columns: []
 
 - name: Add Temporal Index
   id: temporal_index
@@ -415,19 +458,33 @@ workflow:
     df: ${{ workflow.temporal_index.return }}
     groupers: ${{ workflow.groupers.return }}
 
-# Historic tracks get one colour; current tracks use each subject's EarthRanger
-# hex_color unless the checkbox is unticked, then the picked colour.
-- name: Track Colors
-  id: status_color_columns
-  task: add_status_color_columns
-  partial:
-    hex_column: hex_color
-    current_status: Current Tracks
-    status_column: duration_status
-  mapvalues:
-    argnames:
-    - df
-    argvalues: ${{ workflow.groups.return }}
+# Historic tracks get one colour; current tracks use each subject's EarthRanger hex_color,
+# or the picked colour. The legend has one "Current Tracks" entry per map, so subject colours
+# are only right when each map holds one subject: use_subject_colors passes the checkbox through
+# only when the views are grouped by subject_name, and returns false otherwise (no grouper).
+- title: Track Colors
+  type: task-group
+  description: Colours of the historic and current tracks
+  tasks:
+    - name: null
+      id: use_subject_colors
+      task: enable_when_grouped_by
+      partial:
+        groupers: ${{ workflow.groupers.return }}
+        index_name: subject_name
+
+    - name: null
+      id: status_color_columns
+      task: add_status_color_columns
+      partial:
+        hex_column: hex_color
+        current_status: Current Tracks
+        status_column: duration_status
+        use_hex_column_for_current: ${{ workflow.use_subject_colors.return }}
+      mapvalues:
+        argnames:
+        - df
+        argvalues: ${{ workflow.groups.return }}
 
 # Which tracks draw on top where they overlap. Rows draw in order, so the rows sorted last end
 # up on top. layer_order is 1 for historic and 2 for current tracks, so ascending puts the
@@ -447,15 +504,14 @@ workflow:
 
 - name: Subset Columns
   id: columns
-  task: subset_columns
+  task: select_columns
   partial:
     columns:
     - duration_status
     - duration_status_colors
     - geometry
     - subject_name
-    exclude: null
-    strict: false
+    raise_on_missing: false
   mapvalues:
     argnames:
     - df
@@ -500,7 +556,7 @@ workflow:
 
 - name: Compute View State From Gdf
   id: view_state_from_gdf
-  task: compute_view_state_from_gdf
+  task: view_state_from_gdf_pydeck
   partial:
     pitch: 0
     bearing: 0

@@ -1,5 +1,5 @@
 designer-run:
-  name: subject-tracking-current-historic-map
+  name: subject-historic-current-comparison
   description: The values used with ▶ Run in the designer.
   mock_io: true
   params:
@@ -7,9 +7,17 @@ designer-run:
       name: Historic and Current Tracks
     groupers:
       groupers: []
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
-        name: Sample EarthRanger
+        name: Wildlife Dynamics
     time_range:
       since: '2025-06-15T00:00:00'
       until: '2025-06-28T23:59:59'
@@ -18,14 +26,15 @@ designer-run:
     previous_time_range:
       offset:
         preset: Same as current period
+    use_subject_colors:
+      enabled: true
     status_color_columns:
       previous_color_hex: '#a9a9a9'
-      use_hex_column_for_current: true
       default_current_hex: '#6495ed'
     sort_values_by_status:
       ascending: true
 
-# These cases run with mock IO, so CI needs no data-source secrets: the io-tagged
+# Every case except wildlife-dynamics (at the end) runs with mock IO, so CI needs no data-source secrets: the io-tagged
 # get_subjectgroup_observations returns the platform's packaged example fixture for
 # both the current and the historic fetch (the mock ignores time_range and the
 # connection), so these exercise the whole pipeline but not the two periods differing.
@@ -44,9 +53,17 @@ base:
       description: Mock IO, form defaults
     groupers:
       groupers: []
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
-        name: Sample EarthRanger
+        name: Wildlife Dynamics
     time_range:
       since: '2024-03-01T00:00:00'
       until: '2024-03-31T23:59:59'
@@ -60,9 +77,10 @@ base:
     previous_time_range:
       offset:
         preset: Same as current period
+    use_subject_colors:
+      enabled: true
     status_color_columns:
       previous_color_hex: '#a9a9a9'
-      use_hex_column_for_current: true
       default_current_hex: '#6495ed'
     sort_values_by_status:
       ascending: true
@@ -82,9 +100,17 @@ single-current-color:
     groupers:
       groupers:
       - index_name: subject_name
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
-        name: Sample EarthRanger
+        name: Wildlife Dynamics
     time_range:
       since: '2024-03-01T00:00:00'
       until: '2024-03-31T23:59:59'
@@ -98,42 +124,96 @@ single-current-color:
     previous_time_range:
       offset:
         preset: 3 months back
+    use_subject_colors:
+      enabled: false
     status_color_columns:
       previous_color_hex: '#8c6d31'
-      use_hex_column_for_current: false
       default_current_hex: '#d62728'
     sort_values_by_status:
       ascending: false
 
-# Live run against the Sample EarthRanger on this computer (http://127.0.0.1:8797), so the two
-# periods really differ. local_only: CI skips it, because that server only exists locally.
-sample-er:
-  name: Sample EarthRanger
+subject-colors-per-subject:
+  name: Subject colours, one map per subject
   description: >-
-    Live run against the local Sample EarthRanger (Africa scenario): the Kruger Collars group
-    (elephant, buffalo, leopard) for the last two weeks of June 2025 over the two weeks before,
-    one map for all subjects, form defaults.
+    Grouped by subject name with "Use subject colors for current tracks" ticked, so each
+    subject's map draws its current tracks in that subject's EarthRanger colour (the one case
+    where subject colours apply; with no grouper the same checkbox falls back to the Current
+    Tracks Color, as in the base case).
+  mock_io: true
+  params:
+    workflow_details:
+      name: Historic and Current Tracks - subject colours
+      description: Mock IO, grouped by subject, subject colours
+    groupers:
+      groupers:
+      - index_name: subject_name
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
+    er_connection:
+      data_source:
+        name: Wildlife Dynamics
+    time_range:
+      since: '2024-03-01T00:00:00'
+      until: '2024-03-31T23:59:59'
+      timezone:
+        label: Africa/Nairobi (UTC+03:00)
+        tzCode: Africa/Nairobi
+        name: (UTC+03:00) Nairobi
+        utc: '+03:00'
+    subject_group_name:
+      var: Elephants
+    previous_time_range:
+      offset:
+        preset: Same as current period
+    use_subject_colors:
+      enabled: true
+    status_color_columns:
+      previous_color_hex: '#a9a9a9'
+      default_current_hex: '#6495ed'
+    sort_values_by_status:
+      ascending: true
+
+wildlife-dynamics:
+  name: Wildlife Dynamics (live)
+  description: >-
+    Live run against the Wildlife Dynamics test instance (needs its credentials, so CI skips it):
+    Martial Eagles, 1-14 August 2026, compared with the 14 days before.
   mock_io: false
   local_only: true
   params:
     workflow_details:
-      name: Historic and Current Tracks, Kruger
+      name: Historic and Current Tracks
     groupers:
       groupers: []
+    segment_filter:
+      trajectory_segment_filter:
+        min_length_meters: 0.001
+        max_length_meters: 5000
+        min_time_secs: 1
+        max_time_secs: 21600
+        min_speed_kmhr: 0.01
+        max_speed_kmhr: 9.0
     er_connection:
       data_source:
-        name: Sample EarthRanger
+        name: Wildlife Dynamics
     time_range:
-      since: '2025-06-15T00:00:00'
-      until: '2025-06-28T23:59:59'
+      since: '2026-08-01T00:00:00'
+      until: '2026-08-14T23:59:59'
     subject_group_name:
-      var: Kruger Collars
+      var: Martial Eagles
     previous_time_range:
       offset:
         preset: Same as current period
+    use_subject_colors:
+      enabled: true
     status_color_columns:
       previous_color_hex: '#a9a9a9'
-      use_hex_column_for_current: true
       default_current_hex: '#6495ed'
     sort_values_by_status:
       ascending: true

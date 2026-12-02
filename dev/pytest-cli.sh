@@ -246,7 +246,7 @@ if [ "$run_all" = true ]; then
     # Loop through each test case
     for test_case in "${test_cases[@]}"; do
         # A test case marked `local_only: true` needs something that only exists on a developer's
-        # machine (e.g. the Sample EarthRanger on 127.0.0.1), so it is skipped in CI.
+        # machine (e.g. a live EarthRanger connection's credentials), so it is skipped in CI.
         if [ -n "${CI:-}" ] && [ "$(yq ".\"${test_case}\".local_only // false" "$test_cases_file" | tr -d '\r')" = "true" ]; then
             echo "- $test_case — skipped in CI (local_only)"
             skipped_cases+=("$test_case")

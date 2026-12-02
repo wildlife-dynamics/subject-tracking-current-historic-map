@@ -25,8 +25,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/EarthRangerConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -39,23 +39,19 @@
       "additionalProperties": false,
       "properties": {
         "since": {
+          "description": "The start time",
           "format": "date-time",
           "title": "Since",
-          "type": "string",
-          "description": "The start time"
+          "type": "string"
         },
         "until": {
+          "description": "The end time",
           "format": "date-time",
           "title": "Until",
-          "type": "string",
-          "description": "The end time"
+          "type": "string"
         },
         "timezone": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TimezoneInfo"
-            }
-          ],
+          "$ref": "#/$defs/TimezoneInfo",
           "default": null,
           "title": "Timezone"
         }
@@ -104,6 +100,7 @@
       "properties": {
         "groupers": {
           "default": null,
+          "description": "Specify how the data should be grouped to create the views for your dashboard. This field is optional; if left blank, all the data will appear in a single view.",
           "items": {
             "anyOf": [
               {
@@ -130,8 +127,7 @@
             "title": "Group by"
           },
           "title": " ",
-          "type": "array",
-          "description": "Specify how the data should be grouped to create the views for your dashboard. This field is optional; if left blank, all the data will appear in a single view."
+          "type": "array"
         }
       },
       "type": "object",
@@ -141,47 +137,19 @@
     "segment_filter": {
       "additionalProperties": false,
       "properties": {
-        "min_length_meters": {
-          "default": 0.001,
-          "title": "Min Length Meters",
-          "type": "number",
-          "description": "Minimum segment length in meters.",
-          "ecoscope:advanced": true
-        },
-        "max_length_meters": {
-          "default": 5000,
-          "title": "Max Length Meters",
-          "type": "number",
-          "description": "Maximum segment length in meters.",
-          "ecoscope:advanced": true
-        },
-        "min_time_secs": {
-          "default": 1,
-          "title": "Min Time Secs",
-          "type": "number",
-          "description": "Minimum segment duration in seconds.",
-          "ecoscope:advanced": true
-        },
-        "max_time_secs": {
-          "default": 21600,
-          "title": "Max Time Secs",
-          "type": "number",
-          "description": "Maximum segment duration in seconds.",
-          "ecoscope:advanced": true
-        },
-        "min_speed_kmhr": {
-          "default": 0.01,
-          "title": "Min Speed Kmhr",
-          "type": "number",
-          "description": "Minimum segment speed in km/h.",
-          "ecoscope:advanced": true
-        },
-        "max_speed_kmhr": {
-          "default": 9.0,
-          "title": "Max Speed Kmhr",
-          "type": "number",
-          "description": "Maximum segment speed in km/h.",
-          "ecoscope:advanced": true
+        "trajectory_segment_filter": {
+          "$ref": "#/$defs/TrajectorySegmentFilter",
+          "default": {
+            "min_length_meters": 0.001,
+            "max_length_meters": 5000,
+            "min_time_secs": 1,
+            "max_time_secs": 21600,
+            "min_speed_kmhr": 0.01,
+            "max_speed_kmhr": 9.0
+          },
+          "description": "Drop trajectory segments outside these length/time/speed bounds.",
+          "ecoscope:advanced": true,
+          "title": ""
         }
       },
       "type": "object",
@@ -206,8 +174,9 @@
               "min_zoom": 0
             }
           ],
+          "description": "Select tile layers to use as base layers in map outputs. The first layer in the list will be the bottommost layer displayed.",
+          "ecoscope:advanced": true,
           "items": {
-            "title": "Base Layer",
             "anyOf": [
               {
                 "description": "A tiled raster layer loaded on-demand from a URL template (e.g., base maps).",
@@ -225,8 +194,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Layer Opacity",
                     "type": "number"
                   }
@@ -250,8 +219,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Layer Opacity",
                     "type": "number"
                   }
@@ -275,8 +244,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Layer Opacity",
                     "type": "number"
                   }
@@ -300,8 +269,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Layer Opacity",
                     "type": "number"
                   }
@@ -325,8 +294,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Layer Opacity",
                     "type": "number"
                   }
@@ -348,8 +317,8 @@
                     "default": 1,
                     "description": "Set layer transparency from 1 (fully visible) to 0 (hidden).",
                     "ecoscope:advanced": true,
-                    "maximum": 1.0,
-                    "minimum": 0.0,
+                    "maximum": 1,
+                    "minimum": 0,
                     "title": "Custom Layer Opacity",
                     "type": "number"
                   },
@@ -369,12 +338,11 @@
                 "title": "Custom Layer (Advanced)",
                 "type": "object"
               }
-            ]
+            ],
+            "title": "Base Layer"
           },
           "title": " ",
-          "type": "array",
-          "description": "Select tile layers to use as base layers in map outputs. The first layer in the list will be the bottommost layer displayed.",
-          "ecoscope:advanced": true
+          "type": "array"
         }
       },
       "type": "object",
@@ -396,8 +364,8 @@
               "$ref": "#/$defs/CalendarPreviousPeriod"
             }
           ],
-          "title": "Comparison Period Length",
           "description": "How far back the comparison period starts: a preset (e.g. the same length as the current period), a custom offset, or a start date picked on the calendar.",
+          "title": "Comparison Period Length",
           "default": {
             "preset": "Same as current period"
           }
@@ -410,35 +378,50 @@
       "title": "Comparison Period",
       "description": "The earlier period whose tracks are drawn as historic tracks (grey and under the current tracks by default). It always ends where the current time range starts."
     },
-    "status_color_columns": {
-      "additionalProperties": false,
-      "properties": {
-        "previous_color_hex": {
-          "title": "Historic Tracks Color",
-          "type": "string",
-          "format": "color",
-          "default": "#a9a9a9",
-          "description": "Colour of the tracks from the historic period."
-        },
-        "use_hex_column_for_current": {
-          "title": "Use subject colors for current tracks",
-          "type": "boolean",
-          "default": true,
-          "description": "Colour each subject's current tracks with its EarthRanger colour. Untick to use the Current Tracks Color below for every subject."
-        },
-        "default_current_hex": {
-          "title": "Current Tracks Color",
-          "type": "string",
-          "format": "color",
-          "default": "#6495ed",
-          "description": "Colour of the current tracks when \"Use subject colors for current tracks\" is unticked."
-        }
-      },
-      "required": [
-        "previous_color_hex"
-      ],
+    "Track Colors": {
       "type": "object",
-      "title": "Track Colors"
+      "description": "Colours of the historic and current tracks",
+      "ecoscope:task_group": true,
+      "properties": {
+        "use_subject_colors": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "title": "Use subject colors for current tracks",
+              "type": "boolean",
+              "default": true,
+              "description": "Colour each subject's current tracks with its EarthRanger colour. Applies only when the data is grouped by Subject Name (one map per subject). On one map for the whole group the legend has a single Current Tracks entry, so every subject's current tracks use the Current Tracks Color instead."
+            }
+          },
+          "required": [],
+          "type": "object",
+          "title": ""
+        },
+        "status_color_columns": {
+          "additionalProperties": false,
+          "properties": {
+            "previous_color_hex": {
+              "title": "Historic Tracks Color",
+              "type": "string",
+              "format": "color",
+              "default": "#a9a9a9",
+              "description": "Colour of the tracks from the historic period."
+            },
+            "default_current_hex": {
+              "title": "Current Tracks Color",
+              "type": "string",
+              "format": "color",
+              "default": "#6495ed",
+              "description": "Colour of the current tracks on one map for the whole group, or when \"Use subject colors for current tracks\" is unticked. Also used for a subject with no colour set in EarthRanger."
+            }
+          },
+          "required": [
+            "previous_color_hex"
+          ],
+          "type": "object",
+          "title": ""
+        }
+      }
     },
     "sort_values_by_status": {
       "additionalProperties": false,
@@ -570,7 +553,56 @@
       "title": "Category",
       "type": "object"
     },
+    "TrajectorySegmentFilter": {
+      "properties": {
+        "min_length_meters": {
+          "default": 0.001,
+          "ecoscope:advanced": true,
+          "minimum": 0.001,
+          "title": "Minimum Segment Length (Meters)",
+          "type": "number"
+        },
+        "max_length_meters": {
+          "default": 100000,
+          "ecoscope:advanced": true,
+          "exclusiveMinimum": 0.001,
+          "title": "Maximum Segment Length (Meters)",
+          "type": "number"
+        },
+        "min_time_secs": {
+          "default": 1,
+          "ecoscope:advanced": true,
+          "minimum": 1,
+          "title": "Minimum Segment Duration (Seconds)",
+          "type": "number"
+        },
+        "max_time_secs": {
+          "default": 172800,
+          "ecoscope:advanced": true,
+          "exclusiveMinimum": 1,
+          "title": "Maximum Segment Duration (Seconds)",
+          "type": "number"
+        },
+        "min_speed_kmhr": {
+          "default": 0.01,
+          "ecoscope:advanced": true,
+          "exclusiveMinimum": 0.001,
+          "title": "Minimum Segment Speed (Kilometers per Hour)",
+          "type": "number"
+        },
+        "max_speed_kmhr": {
+          "default": 500,
+          "ecoscope:advanced": true,
+          "exclusiveMinimum": 0.001,
+          "title": "Maximum Segment Speed (Kilometers per Hour)",
+          "type": "number"
+        }
+      },
+      "title": "TrajectorySegmentFilter",
+      "type": "object"
+    },
     "CalendarPreviousPeriod": {
+      "description": "Start the comparison period on a chosen date.",
       "properties": {
         "since": {
           "description": "Select the start date for the comparison period.",
@@ -586,6 +618,7 @@
       "type": "object"
     },
     "CustomPreviousPeriod": {
+      "description": "Start the comparison period this long before the current period starts.",
       "properties": {
         "years": {
           "default": 0,
@@ -627,6 +660,7 @@
       "type": "object"
     },
     "PresetPreviousPeriod": {
+      "description": "Start the comparison period a named length before the current period starts.",
       "properties": {
         "preset": {
           "default": "Same as current period",
@@ -660,30 +694,25 @@
         "timezone"
       ]
     },
-    "segment_filter": {
+    "Track Colors": {
       "ui:order": [
-        "min_length_meters",
-        "max_length_meters",
-        "min_time_secs",
-        "max_time_secs",
-        "min_speed_kmhr",
-        "max_speed_kmhr"
-      ]
-    },
-    "status_color_columns": {
-      "ui:order": [
-        "previous_color_hex",
-        "use_hex_column_for_current",
-        "default_current_hex"
+        "use_subject_colors",
+        "status_color_columns"
       ],
-      "previous_color_hex": {
-        "ui:style": {
-          "maxWidth": "120px"
-        }
-      },
-      "default_current_hex": {
-        "ui:style": {
-          "maxWidth": "120px"
+      "status_color_columns": {
+        "ui:order": [
+          "previous_color_hex",
+          "default_current_hex"
+        ],
+        "previous_color_hex": {
+          "ui:style": {
+            "maxWidth": "120px"
+          }
+        },
+        "default_current_hex": {
+          "ui:style": {
+            "maxWidth": "120px"
+          }
         }
       }
     },
@@ -696,7 +725,7 @@
       "segment_filter",
       "base_maps_pydeck",
       "previous_time_range",
-      "status_color_columns",
+      "Track Colors",
       "sort_values_by_status"
     ]
   },
