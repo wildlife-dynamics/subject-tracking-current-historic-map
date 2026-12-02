@@ -55,7 +55,7 @@
     <p>Applies to both the current and the historic tracks.</p>
     <table>
       <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Min Length Meters</td><td>Minimum segment length in meters. Advanced.</td><td><code>0.001</code></td></tr><tr><td>Max Length Meters</td><td>Maximum segment length in meters. Advanced.</td><td><code>5000</code></td></tr><tr><td>Min Time Secs</td><td>Minimum segment duration in seconds. Advanced.</td><td><code>1</code></td></tr><tr><td>Max Time Secs</td><td>Maximum segment duration in seconds. Advanced.</td><td><code>21600</code></td></tr><tr><td>Min Speed Kmhr</td><td>Minimum segment speed in km/h. Advanced.</td><td><code>0.01</code></td></tr><tr><td>Max Speed Kmhr</td><td>Maximum segment speed in km/h. Advanced.</td><td><code>9.0</code></td></tr></tbody>
+      <tbody><tr><td>Minimum Segment Length (Meters)</td><td>Shorter segments are dropped. Advanced.</td><td><code>0.001</code></td></tr><tr><td>Maximum Segment Length (Meters)</td><td>Longer segments are dropped. Advanced.</td><td><code>5000</code></td></tr><tr><td>Minimum Segment Duration (Seconds)</td><td>Shorter segments are dropped. Advanced.</td><td><code>1</code></td></tr><tr><td>Maximum Segment Duration (Seconds)</td><td>Longer segments (gaps between fixes) are dropped. Advanced.</td><td><code>21600</code> (6 hours)</td></tr><tr><td>Minimum Segment Speed (Kilometers per Hour)</td><td>Slower segments are dropped. Advanced.</td><td><code>0.01</code></td></tr><tr><td>Maximum Segment Speed (Kilometers per Hour)</td><td>Faster segments are dropped. Advanced.</td><td><code>9.0</code></td></tr></tbody>
     </table>
     <h3>Subject Group</h3>
     <table>
@@ -75,7 +75,7 @@
     <h3>Track Colors</h3>
     <table>
       <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Historic Tracks Color <em>(required)</em></td><td>Colour of the tracks from the historic period.</td><td><code>#a9a9a9</code> (grey)</td></tr><tr><td>Use subject colors for current tracks</td><td>Colour each subject&#x27;s current tracks with its EarthRanger colour. Untick to use the Current Tracks Color for every subject.</td><td>ticked</td></tr><tr><td>Current Tracks Color</td><td>Colour of the current tracks when <strong>Use subject colors for current tracks</strong> is unticked.</td><td><code>#6495ed</code> (blue)</td></tr></tbody>
+      <tbody><tr><td>Use subject colors for current tracks</td><td>Colour each subject&#x27;s current tracks with its EarthRanger colour. Applies only when <strong>Group by</strong> has a Subject Name entry (one map per subject). On one map for the whole group the legend has a single <em>Current Tracks</em> entry, so every subject&#x27;s current tracks use the Current Tracks Color instead.</td><td>ticked</td></tr><tr><td>Historic Tracks Color <em>(required)</em></td><td>Colour of the tracks from the historic period.</td><td><code>#a9a9a9</code> (grey)</td></tr><tr><td>Current Tracks Color</td><td>Colour of the current tracks on one map for the whole group, or when <strong>Use subject colors for current tracks</strong> is unticked. Also used for a subject with no colour set in EarthRanger.</td><td><code>#6495ed</code> (blue)</td></tr></tbody>
     </table>
     <h3>Track Layering</h3>
     <table>

@@ -132,10 +132,10 @@ jobs:
 
       - name: Run all workflow test cases
         shell: bash
-        # No data sources yet: every CI test case runs with mock IO. To add one, give this step an
-        # `env:` block with ECOSCOPE_WORKFLOWS__CONNECTIONS__<TYPE>__<NAME>__<FIELD> lines, each from
-        # this repo's GitHub secrets (Settings → Secrets and variables → Actions). An `env:` with
-        # only comments under it makes the whole workflow file invalid.
+        # Every test case runs on mock IO, so no data sources are needed. If a case ever needs one, add an
+        # `env:` block here with its ECOSCOPE_WORKFLOWS__CONNECTIONS__<TYPE>__<NAME>__<FIELD> lines from this
+        # repo's GitHub secrets (Settings → Secrets and variables → Actions). An `env:` holding only
+        # comments is empty, which makes GitHub reject the whole workflow file and run no checks.
         run: |
           chmod +x dev/pytest-cli.sh || true
           pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh ${{ needs.discover.outputs.workflow_id }} --all
