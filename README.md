@@ -40,11 +40,12 @@ Maps each subject in an EarthRanger subject group with its tracks from the chose
 | **Track Colors** | Colours the tracks: historic tracks in the Historic Tracks Color; current tracks in each subject's EarthRanger colour when there's one map per subject, otherwise in the Current Tracks Color. |
 | **Track Layering** | Orders the rows so the chosen tracks are drawn on top where they overlap: current tracks by default, historic tracks when **Current tracks on top** is unticked. |
 | **Subset Columns** | Keeps only the columns the map needs. |
-| **Create Path Layer** | Creates a polyline layer definition based on the provided configuration. |
+| **Persist Tracks for Map** | Saves each map's tracks as GeoArrow parquet for the map to load. |
+| **Combine Tracks and Data URL** | Pairs each map's tracks with their saved file. |
+| **Create Path Layer** | Creates a GeoArrow path layer that draws the saved tracks. |
 | **Compute View State From Gdf** | Zooms each map to its subject's tracks. |
 | **Groupbykey** | Pairs each subject's path layer with its view state. |
 | **Draw Current Previous Map** | Creates a map based on the provided layer definitions and configuration. |
-| **Persist map as HTML** | Persist text to a file or cloud storage object. |
 | **Create Map Widget Single View** | Create a map widget with a single view. |
 | **Merge Widget Views** | Combines the per-subject maps into one Movement Tracks widget, so the subject filter switches between them. |
 | **Gather Dashboard** | Collects the map widgets into the dashboard. |
