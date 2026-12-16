@@ -5,8 +5,8 @@
 
 ```yaml
 # fingerprint:
-artifacts_sha256_basic: bd1f33d8d9a32718c6947c8a0143a2e6731d78269de130acb433abb57f6aea45
-artifacts_sha256_strict: 4fbfad5261a26d548a9891726d9dfaf91656f8ee39ae3753669876a3001fda91
+artifacts_sha256_basic: 817341f37307ad973ed5fc994dfb5bc01cd0240f48dad4a9cd7ac85d01d377fb
+artifacts_sha256_strict: 33ceead83999251f67eda27ef81f11c1fbd18873117b97409322ebcc8dea6051
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
@@ -18,10 +18,11 @@ installed_requirements:
   name: pydeck
   version: {version: ==0.9.2}
 params_sha256: be7c5ee6c7378c8a15b4d616996824a75c2dba2e44d76728dd7eacac7a34cfcc
-spec_sha256: dd90d2df1226022256395dba6677f9471924e7c285941c877d246c3d2acbae5f
+spec_sha256: e2a1537db7a4b09ebce8f41173da2f2fef32061c3ccf5138efe7ad533f875fd4
 
 ```
 
 # ecoscope-workflows-subject-tracking-current-historic-map-workflow
 
 ![](graph.png)
+
