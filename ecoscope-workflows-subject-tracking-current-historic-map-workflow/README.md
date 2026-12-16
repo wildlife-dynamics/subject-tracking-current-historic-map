@@ -5,23 +5,24 @@
 
 ```yaml
 # fingerprint:
-artifacts_sha256_basic: c874f4481be2a6226e3c28da0c23983c48fe7a95355c8efe0815b898b6afe67e
-artifacts_sha256_strict: 47eb9efa3aa06177b0c21e5db34339a1f702787b0051d75d29ff7ac0ce72603e
+artifacts_sha256_basic: 817341f37307ad973ed5fc994dfb5bc01cd0240f48dad4a9cd7ac85d01d377fb
+artifacts_sha256_strict: 33ceead83999251f67eda27ef81f11c1fbd18873117b97409322ebcc8dea6051
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
-  version: {version: ==2.42.1}
+  version: {version: ==2.49.1}
 - channel: https://repo.prefix.dev/ecoscope-workflows-custom/
   name: ecoscope-workflows-ext-custom
-  version: {version: ==0.2.4}
+  version: {version: ==0.3.8}
 - channel: conda-forge
   name: pydeck
   version: {version: ==0.9.2}
 params_sha256: be7c5ee6c7378c8a15b4d616996824a75c2dba2e44d76728dd7eacac7a34cfcc
-spec_sha256: 8501ba052cc7853351e05770e9fd1652767aa43961cc109de137d987e97eebb2
+spec_sha256: e2a1537db7a4b09ebce8f41173da2f2fef32061c3ccf5138efe7ad533f875fd4
 
 ```
 
 # ecoscope-workflows-subject-tracking-current-historic-map-workflow
 
 ![](graph.png)
+

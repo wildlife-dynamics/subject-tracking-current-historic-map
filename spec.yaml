@@ -41,11 +41,11 @@ metadata:
   thumbnail: resources/thumbnail.png
 requirements:
 - name: ecoscope-platform
-  version: ==2.42.1
+  version: ">=2.49.0,<3.0.0"
   channel: https://repo.prefix.dev/ecoscope-workflows/
 
 - name: ecoscope-workflows-ext-custom
-  version: "0.2.4.*"
+  version: "0.3.8"
   channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
 - name: pydeck
@@ -517,9 +517,55 @@ workflow:
     - df
     argvalues: ${{ workflow.sort_values_by_status.return }}
 
+- name: Gate Tracks for Map
+  id: tracks_for_map
+  task: maybe_skip_df
+  skipif:
+    conditions:
+    - any_is_empty_df
+    - any_dependency_skipped
+    - all_geometry_are_none
+  partial:
+    skip: false
+  mapvalues:
+    argnames: df
+    argvalues: ${{ workflow.columns.return }}
+
+- name: Persist Tracks for Map
+  id: persist_tracks_parquet
+  task: persist_geoarrow_for_pydeck
+  skipif:
+    conditions:
+    - any_is_empty_df
+    - any_dependency_skipped
+    - all_geometry_are_none
+  partial:
+    root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    filename: null
+  mapvalues:
+    argnames:
+    - gdf
+    argvalues: ${{ workflow.tracks_for_map.return }}
+
+- name: Combine Tracks and Data URL
+  id: combine_tracks_gdf_and_url
+  task: groupbykey_passthrough_skip
+  skipif:
+    conditions:
+    - never
+  partial:
+    iterables:
+    - ${{ workflow.tracks_for_map.return }}
+    - ${{ workflow.persist_tracks_parquet.return }}
+
 - name: Create Path Layer
   id: path_layer
-  task: create_path_layer
+  task: create_geoarrow_path_layer
+  skipif:
+    conditions:
+    - any_is_empty_df
+    - any_dependency_skipped
+    - all_geometry_are_none
   partial:
     tooltip_columns:
       - duration_status
@@ -529,7 +575,6 @@ workflow:
       auto_highlight: false
       opacity: 0.75
       pickable: true
-      get_path: geometry.coordinates
       get_color: duration_status_colors
       get_width: 1.75
       width_scale: 1
@@ -539,20 +584,17 @@ workflow:
       cap_rounded: true
       joint_rounded: false
       billboard: false
-      rounded: true
-      extruded: false
-      wireframe: true
     legend:
       title: Legend
       label_column: duration_status
       color_column: duration_status_colors
       sort: ascending
       label_suffix: null
-    data_url: null
   mapvalues:
     argnames:
     - geodataframe
-    argvalues: ${{ workflow.columns.return }}
+    - data_url
+    argvalues: ${{ workflow.combine_tracks_gdf_and_url.return }}
 
 - name: Compute View State From Gdf
   id: view_state_from_gdf
@@ -564,11 +606,14 @@ workflow:
   mapvalues:
     argnames:
     - gdf
-    argvalues: ${{ workflow.columns.return }}
+    argvalues: ${{ workflow.tracks_for_map.return }}
 
 - name: Groupbykey
   id: groupbykey_step
-  task: groupbykey
+  task: groupbykey_passthrough_skip
+  skipif:
+    conditions:
+    - never
   partial:
     iterables:
     - ${{ workflow.path_layer.return }}
@@ -578,7 +623,7 @@ workflow:
   id: current_previous_map
   task: draw_map
   partial:
-    output_type: html
+    output_type: json
     tile_layers: ${{ workflow.base_maps_pydeck.return }}
     static: false
     title: null
@@ -591,19 +636,9 @@ workflow:
     - view_state
     argvalues: ${{ workflow.groupbykey_step.return }}
 
-- name: Persist map as HTML
-  id: persist_map
-  task: persist_text
-  partial:
-    root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-  mapvalues:
-    argnames:
-    - text
-    argvalues: ${{ workflow.current_previous_map.return }}
-
 - name: Create Map Widget Single View
   id: map_widget_single_view
-  task: create_map_widget_single_view
+  task: create_map_v2_widget_single_view
   skipif:
     conditions:
     - never
@@ -613,7 +648,7 @@ workflow:
     argnames:
     - view
     - data
-    argvalues: ${{ workflow.persist_map.return }}
+    argvalues: ${{ workflow.current_previous_map.return }}
 
 - name: Merge Widget Views
   id: widget_views
