@@ -7,14 +7,15 @@ from ecoscope.platform.tasks.config import set_string_var as set_string_var
 from ecoscope.platform.tasks.config import set_traj_filters as set_traj_filters
 from ecoscope.platform.tasks.config import set_workflow_details as set_workflow_details
 from ecoscope.platform.tasks.filter import set_time_range as set_time_range
-from ecoscope.platform.tasks.groupby import groupbykey as groupbykey
+from ecoscope.platform.tasks.groupby import (
+    groupbykey_passthrough_skip as groupbykey_passthrough_skip,
+)
 from ecoscope.platform.tasks.groupby import set_groupers as set_groupers
 from ecoscope.platform.tasks.groupby import split_groups as split_groups
 from ecoscope.platform.tasks.io import (
     get_subjectgroup_observations as get_subjectgroup_observations,
 )
 from ecoscope.platform.tasks.io import persist_df as persist_df
-from ecoscope.platform.tasks.io import persist_text as persist_text
 from ecoscope.platform.tasks.io import set_er_connection as set_er_connection
 from ecoscope.platform.tasks.preprocessing import (
     process_relocations as process_relocations,
@@ -23,17 +24,24 @@ from ecoscope.platform.tasks.preprocessing import (
     relocations_to_trajectory as relocations_to_trajectory,
 )
 from ecoscope.platform.tasks.results import (
-    create_map_widget_single_view as create_map_widget_single_view,
+    create_map_v2_widget_single_view as create_map_v2_widget_single_view,
 )
-from ecoscope.platform.tasks.results import create_path_layer as create_path_layer
 from ecoscope.platform.tasks.results import draw_map as draw_map
 from ecoscope.platform.tasks.results import gather_dashboard as gather_dashboard
 from ecoscope.platform.tasks.results import merge_widget_views as merge_widget_views
+from ecoscope.platform.tasks.results import (
+    persist_geoarrow_for_pydeck as persist_geoarrow_for_pydeck,
+)
 from ecoscope.platform.tasks.results import set_base_maps as set_base_maps
+from ecoscope.platform.tasks.results._pydeck import (
+    create_geoarrow_path_layer as create_geoarrow_path_layer,
+)
+from ecoscope.platform.tasks.skip import all_geometry_are_none as all_geometry_are_none
 from ecoscope.platform.tasks.skip import (
     any_dependency_skipped as any_dependency_skipped,
 )
 from ecoscope.platform.tasks.skip import any_is_empty_df as any_is_empty_df
+from ecoscope.platform.tasks.skip import maybe_skip_df as maybe_skip_df
 from ecoscope.platform.tasks.skip import never as never
 from ecoscope.platform.tasks.transformation import (
     add_temporal_index as add_temporal_index,
@@ -827,8 +835,67 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=sort_values_by_status)
     )
 
+    tracks_for_map = (
+        task(maybe_skip_df)
+        .validate()
+        .set_task_instance_id("tracks_for_map")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+                all_geometry_are_none,
+            ],
+            unpack_depth=1,
+        )
+        .partial(skip=False, **(params.get("tracks_for_map") or {}))
+        .mapvalues(argnames=["df"], argvalues=columns)
+    )
+
+    persist_tracks_parquet = (
+        task(persist_geoarrow_for_pydeck)
+        .validate()
+        .set_task_instance_id("persist_tracks_parquet")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+                all_geometry_are_none,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            filename=None,
+            **(params.get("persist_tracks_parquet") or {}),
+        )
+        .mapvalues(argnames=["gdf"], argvalues=tracks_for_map)
+    )
+
+    combine_tracks_gdf_and_url = (
+        task(groupbykey_passthrough_skip)
+        .validate()
+        .set_task_instance_id("combine_tracks_gdf_and_url")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                never,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            iterables=[tracks_for_map, persist_tracks_parquet],
+            **(params.get("combine_tracks_gdf_and_url") or {}),
+        )
+        .call()
+    )
+
     path_layer = (
-        task(create_path_layer)
+        task(create_geoarrow_path_layer)
         .validate()
         .set_task_instance_id("path_layer")
         .handle_errors()
@@ -837,6 +904,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             conditions=[
                 any_is_empty_df,
                 any_dependency_skipped,
+                all_geometry_are_none,
             ],
             unpack_depth=1,
         )
@@ -850,7 +918,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "auto_highlight": False,
                 "opacity": 0.75,
                 "pickable": True,
-                "get_path": "geometry.coordinates",
                 "get_color": "duration_status_colors",
                 "get_width": 1.75,
                 "width_scale": 1,
@@ -860,9 +927,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "cap_rounded": True,
                 "joint_rounded": False,
                 "billboard": False,
-                "rounded": True,
-                "extruded": False,
-                "wireframe": True,
             },
             legend={
                 "title": "Legend",
@@ -871,10 +935,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "sort": "ascending",
                 "label_suffix": None,
             },
-            data_url=None,
             **(params.get("path_layer") or {}),
         )
-        .mapvalues(argnames=["geodataframe"], argvalues=columns)
+        .mapvalues(
+            argnames=["geodataframe", "data_url"], argvalues=combine_tracks_gdf_and_url
+        )
     )
 
     view_state_from_gdf = (
@@ -896,19 +961,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             max_zoom=18.0,
             **(params.get("view_state_from_gdf") or {}),
         )
-        .mapvalues(argnames=["gdf"], argvalues=columns)
+        .mapvalues(argnames=["gdf"], argvalues=tracks_for_map)
     )
 
     groupbykey_step = (
-        task(groupbykey)
+        task(groupbykey_passthrough_skip)
         .validate()
         .set_task_instance_id("groupbykey_step")
         .handle_errors()
         .with_tracing()
         .skipif(
             conditions=[
-                any_is_empty_df,
-                any_dependency_skipped,
+                never,
             ],
             unpack_depth=1,
         )
@@ -933,7 +997,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
-            output_type="html",
+            output_type="json",
             tile_layers=base_maps_pydeck,
             static=False,
             title=None,
@@ -944,28 +1008,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["geo_layers", "view_state"], argvalues=groupbykey_step)
     )
 
-    persist_map = (
-        task(persist_text)
-        .validate()
-        .set_task_instance_id("persist_map")
-        .handle_errors()
-        .with_tracing()
-        .skipif(
-            conditions=[
-                any_is_empty_df,
-                any_dependency_skipped,
-            ],
-            unpack_depth=1,
-        )
-        .partial(
-            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
-            **(params.get("persist_map") or {}),
-        )
-        .mapvalues(argnames=["text"], argvalues=current_previous_map)
-    )
-
     map_widget_single_view = (
-        task(create_map_widget_single_view)
+        task(create_map_v2_widget_single_view)
         .validate()
         .set_task_instance_id("map_widget_single_view")
         .handle_errors()
@@ -979,7 +1023,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             title="Movement Tracks", **(params.get("map_widget_single_view") or {})
         )
-        .map(argnames=["view", "data"], argvalues=persist_map)
+        .map(argnames=["view", "data"], argvalues=current_previous_map)
     )
 
     widget_views = (
