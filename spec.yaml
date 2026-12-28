@@ -39,6 +39,8 @@ metadata:
   readme: README.md
   keywords: [movement, tracks, trajectories, comparison, historic, subjects, earthranger]
   thumbnail: resources/thumbnail.png
+  preview_images:
+    - resources/preview-overview.png
 requirements:
 - name: ecoscope-platform
   version: ==2.42.1
